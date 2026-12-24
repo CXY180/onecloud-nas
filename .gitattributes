@@ -1,0 +1,7 @@
+# 仓库内文本文件统一用 LF，避免在 Windows 下提交/检出后 shell 脚本带 CRLF
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary

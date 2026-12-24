@@ -1,0 +1,834 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  var isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1 && window.innerWidth > 900);
+  var phoneUA = /Android.*Mobile|iPhone|iPod|Windows Phone|Mobile/i.test(ua) && !/iPad|Tablet/i.test(ua);
+  var touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+  var sw = (screen && screen.width) ? Math.min(screen.width, screen.height) : 999;
+  function stored(){ try { return localStorage.getItem('nas.view') || ''; } catch (e) { return ''; } }
+  function decide(){
+    var forced = stored();
+    if (forced === 'phone') return true;
+    if (forced === 'pc') return false;
+    var w = window.innerWidth || document.documentElement.clientWidth || 999;
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var notPc = !/Windows NT|Macintosh/i.test(ua);
+    if (phoneUA) return true;
+    if (isIPad) return false;
+    if (notPc && sw <= 500) return true;
+    if (w <= 640) return true;
+    if (touch && notPc && sw <= 700) return true;
+    if (coarse && touch && notPc) return true;
+    return false;
+  }
+  function apply(){
+    var phone = decide();
+    document.documentElement.classList.toggle('dev-phone', !!phone);
+    document.documentElement.classList.toggle('dev-pc', !phone);
+  }
+  window.__nasSetView = function(v){
+    try { if (v) localStorage.setItem('nas.view', v); else localStorage.removeItem('nas.view'); } catch (e) {}
+    apply();
+  };
+  window.__nasView = function(){ return document.documentElement.classList.contains('dev-phone') ? 'phone' : 'pc'; };
+  apply();
+  window.addEventListener('resize', apply);
+  window.addEventListener('orientationchange', function(){ setTimeout(apply, 200); });
+})();
+</script>
+<meta name="theme-color" content="#0e1015">
+<title>玩客云 NAS</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#0e1015;color:#e7e9ee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:100%;max-width:360px;background:#171a22;border:1px solid #252a36;border-radius:16px;padding:26px 22px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.logo{font-size:24px;font-weight:700;text-align:center}
+.sub{text-align:center;color:#8b93a7;font-size:13px;margin:6px 0 18px;word-break:break-all}
+input,select{width:100%;margin:8px 0;padding:12px 14px;border-radius:10px;border:1px solid #2c3242;background:#10131a;color:#e7e9ee;font-size:15px;outline:none}
+textarea{width:100%;margin:8px 0;padding:12px 14px;border-radius:10px;border:1px solid #2c3242;background:#10131a;color:#e7e9ee;font-size:15px;outline:none;min-height:70px;resize:vertical;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:#3b82f6}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;color:#9aa3b5;margin:6px 0 14px}
+.remember input{width:auto;margin:0}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid #2c3242;background:#1b1f29;color:#e7e9ee;font-size:14px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:#ff8a8a;border-color:#4a2a2e}
+.btn.wide{width:100%;padding:12px}
+.btn.small{font-size:13px;padding:8px 12px}
+.msg{min-height:18px;color:#ff6b6b;font-size:13px;text-align:center;margin-top:6px}
+#mainView{max-width:980px;margin:0 auto;min-height:100vh;padding-bottom:30px}
+#topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:10px}
+.brand{font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px;min-width:0}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:#1d3b2a;color:#54d68a;border:1px solid #24543a;white-space:nowrap}
+.badge.remote{background:#2b2546;color:#b39bff;border-color:#3f3668}
+.userbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#aeb6c8;flex-shrink:0}
+.role{font-size:11px;margin-left:4px;padding:2px 7px;border-radius:6px;font-style:normal;background:#2b2f3b;color:#aeb6c8}
+.role.admin{background:#3a2c12;color:#f5b74a}
+#tabs{display:flex;gap:8px;padding:0 16px 4px;overflow-x:auto}
+.tab{padding:9px 14px;border-radius:999px;border:1px solid #2a2f3d;background:#151821;color:#aeb6c8;font-size:14px;cursor:pointer;white-space:nowrap}
+.tab.on{background:#24324f;color:#fff;border-color:#35518a}
+main{padding:10px 16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.banner{background:#1c2740;border:1px solid #2f4570;color:#d6e2ff;border-radius:12px;padding:10px 14px;font-size:14px;margin:6px 0;line-height:1.5;word-break:break-word}
+.upinfo{font-size:12px;color:#8b93a7}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px;margin:8px 0;color:#8b93a7}
+.crumb{background:none;border:none;color:#7fb0ff;font-size:13px;cursor:pointer;padding:2px 4px}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.row{display:flex;align-items:center;gap:10px;background:#161a23;border:1px solid #232938;border-radius:12px;padding:10px 12px}
+.open{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:none;color:#e7e9ee;font-size:15px;text-align:left;cursor:pointer;padding:0}
+.thumb{width:48px;height:48px;object-fit:cover;border-radius:8px;background:#0f131b;border:1px solid #232938;flex:0 0 auto;display:block}
+.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:12px;color:#7c8496;white-space:nowrap}
+.acts{display:flex;gap:6px;flex-shrink:0}
+.mini{padding:5px 9px;font-size:12px;border-radius:8px;border:1px solid #2c3242;background:#1c202b;color:#c3cad9;cursor:pointer}
+.mini.danger{color:#ff8a8a;border-color:#4a2a2e}
+.empty,.loading{color:#7c8496;text-align:center;padding:30px 0;font-size:14px}
+.admin-sec{margin-top:18px}
+.admin-sec h3{font-size:15px;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.card{background:#161a23;border:1px solid #232938;border-radius:12px;padding:12px}
+.card-label{font-size:12px;color:#8b93a7}
+.card-val{font-size:17px;font-weight:600;margin-top:4px;word-break:break-word}
+.card-sub{font-size:11px;color:#7c8496;margin-top:4px;word-break:break-word}
+.urow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#161a23;border:1px solid #232938;border-radius:12px;padding:10px 12px;margin-top:6px}
+.uname{font-weight:600}
+.urole{font-size:11px;padding:2px 7px;border-radius:6px;background:#2b2f3b;color:#aeb6c8}
+.urole.admin{background:#3a2c12;color:#f5b74a}
+.usize{font-size:12px;color:#7c8496}
+.uacts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.formline{display:flex;flex-wrap:wrap;gap:8px}
+.formline input,.formline select{width:auto;flex:1;min-width:120px;margin:0}
+.settings-box{display:flex;flex-direction:column;gap:4px}
+.settings-box input,.settings-box textarea{margin:0;flex:none;width:100%}
+.settings-box .btn{align-self:flex-start;margin-top:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#c3cad9;margin:10px 0;cursor:pointer}
+.chk input{width:auto;margin:0;accent-color:#2f6fed}
+.svcrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#161a23;border:1px solid #232938;border-radius:12px;padding:10px 12px;margin-top:6px}
+.svcrow .svc{margin-right:0}
+.mpname{width:110px;margin:0;padding:6px 8px;font-size:13px}
+.asgrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;margin-top:-1px;border:1px solid #232938;border-top:0;border-radius:0 0 12px 12px;background:#12161e}
+.asgrow select,.asgrow input{width:auto;margin:0;padding:6px 8px;font-size:13px}
+.asgrow .alabel{min-width:120px;flex:1 1 140px}
+html.dev-phone .asgrow{padding:12px;gap:10px}
+html.dev-phone .asgrow select,html.dev-phone .asgrow input,html.dev-phone .asgrow .mini{font-size:17px;min-height:46px}
+html.dev-phone .asgrow .alabel{flex:1 1 100%}
+.hint{font-size:12px;color:#7c8496;margin-top:6px;line-height:1.5}
+.svc{margin-right:10px;font-size:13px}
+.svc.ok{color:#54d68a}
+.svc.bad{color:#ff8a8a}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal-box{background:#161a23;border:1px solid #2a3040;border-radius:14px;max-width:900px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #262c3b}
+.modal-title{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal-body{padding:10px;overflow:auto}
+.preview-img{max-width:100%;display:block;margin:0 auto}
+.preview-txt{margin:0;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.5;color:#d6dbe8;font-family:ui-monospace,Consolas,monospace}
+.logpre{margin:0;white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.5;color:#cfd6e6;font-family:ui-monospace,Consolas,monospace}
+#toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(20px);background:#2a3040;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;max-width:86vw;text-align:center;z-index:80}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:640px){
+  .row{flex-wrap:wrap}
+  .open{flex-basis:100%}
+  .meta{margin-left:2px}
+  .acts{margin-left:auto}
+  .btn{padding:9px 12px}
+}
+/* ---- phone layout (device detection adds .dev-phone on <html>) ---- */
+html.dev-phone body{font-size:18px}
+html.dev-phone #topbar{padding:18px 14px 10px;gap:8px;flex-wrap:wrap}
+html.dev-phone .brand{font-size:26px;gap:8px}
+html.dev-phone .badge{font-size:14px;padding:4px 12px}
+html.dev-phone .userbox{font-size:17px;gap:8px}
+html.dev-phone .role{font-size:13px;padding:4px 9px}
+html.dev-phone .btn{font-size:18px;min-height:52px;padding:12px 18px;border-radius:14px}
+html.dev-phone .btn.small{font-size:17px;min-height:50px;padding:10px 16px}
+html.dev-phone .btn.wide{padding:16px;font-size:20px;min-height:60px}
+html.dev-phone #tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:0 14px 8px;overflow:visible}
+html.dev-phone .tab{font-size:17px;padding:12px 4px;white-space:normal;line-height:1.25;min-height:54px;display:flex;align-items:center;justify-content:center;text-align:center}
+html.dev-phone main{padding:14px 14px 40px}
+html.dev-phone .toolbar{gap:10px}
+html.dev-phone .banner{font-size:17px;padding:12px 14px}
+html.dev-phone .upinfo{font-size:15px}
+html.dev-phone .crumbs{font-size:17px;gap:2px}
+html.dev-phone .crumb{font-size:17px;padding:5px 7px}
+html.dev-phone .list{gap:12px}
+html.dev-phone .row{flex-wrap:wrap;padding:16px;gap:12px;border-radius:16px}
+html.dev-phone .open{flex-basis:100%;font-size:20px;gap:12px}
+html.dev-phone .thumb{width:64px;height:64px;border-radius:10px}
+html.dev-phone .name{white-space:normal;word-break:break-all}
+html.dev-phone .meta{font-size:15px;margin-left:0}
+html.dev-phone .acts{margin-left:auto;gap:8px}
+html.dev-phone .mini{font-size:17px;min-height:46px;padding:10px 16px;border-radius:12px}
+html.dev-phone .empty,html.dev-phone .loading{font-size:17px}
+html.dev-phone .admin-sec{margin-top:24px}
+html.dev-phone .admin-sec h3{font-size:22px;margin:0 0 12px}
+html.dev-phone .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.dev-phone .card{padding:16px;border-radius:16px}
+html.dev-phone .card-label{font-size:16px}
+html.dev-phone .card-val{font-size:24px;margin-top:8px}
+html.dev-phone .card-sub{font-size:15px;margin-top:6px}
+html.dev-phone .urow{padding:16px;gap:10px;border-radius:16px}
+html.dev-phone .uname{font-size:20px}
+html.dev-phone .urole{font-size:14px;padding:4px 10px}
+html.dev-phone .usize{font-size:15px;width:100%}
+html.dev-phone .uacts{margin-left:0;width:100%;gap:8px}
+html.dev-phone .uacts .mini{flex:1 1 40%;min-height:48px;text-align:center}
+html.dev-phone .svcrow{padding:16px;gap:10px;border-radius:16px}
+html.dev-phone .svcrow .svc{font-size:18px}
+html.dev-phone .svcrow .usize{width:auto}
+html.dev-phone .svcrow .uacts{width:auto;margin-left:auto;flex-wrap:nowrap}
+html.dev-phone .svcrow .mini{min-height:46px}
+html.dev-phone .formline{gap:10px}
+html.dev-phone .formline input,html.dev-phone .formline select{font-size:18px;padding:14px 16px;min-height:54px;flex:1 1 100%}
+html.dev-phone input,html.dev-phone select,html.dev-phone textarea{font-size:18px;padding:14px 16px}
+html.dev-phone .settings-box .btn{align-self:stretch}
+html.dev-phone textarea{min-height:100px}
+html.dev-phone .chk{font-size:18px;gap:12px;margin:14px 0}
+html.dev-phone .chk input{width:26px;height:26px;flex:0 0 auto}
+html.dev-phone .hint{font-size:16px;line-height:1.6}
+html.dev-phone .login-card{max-width:100%;padding:32px 26px}
+html.dev-phone .logo{font-size:32px}
+html.dev-phone .sub{font-size:16px;line-height:1.5}
+html.dev-phone .remember{font-size:16px}
+html.dev-phone .remember input{width:24px;height:24px}
+html.dev-phone .msg{font-size:16px}
+html.dev-phone .modal{padding:8px}
+html.dev-phone .modal-box{max-height:94vh;border-radius:16px}
+html.dev-phone .modal-title{font-size:18px}
+html.dev-phone .preview-txt,html.dev-phone .logpre{font-size:16px}
+html.dev-phone #toast{font-size:17px;padding:14px 20px;bottom:28px;max-width:92vw}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="logo" id="logoSite">📦 玩客云 NAS</div>
+      <div class="sub" id="connHint">正在检测网络…</div>
+      <button id="lgRetry" class="btn primary wide" style="display:none;margin-bottom:10px">重试连接</button>
+      <input id="lgUser" placeholder="用户名" autocomplete="username" autofocus>
+      <input id="lgPass" type="password" placeholder="密码" autocomplete="current-password">
+      <label class="remember"><input type="checkbox" id="lgRemember" checked> 记住账号密码，下次自动登录</label>
+      <button id="lgBtn" class="btn primary wide">登录</button>
+      <div id="lgMsg" class="msg"></div>
+    </div>
+  </div>
+  <div id="mainView" class="hidden">
+    <header id="topbar"></header>
+    <nav id="tabs"></nav>
+    <main id="main"></main>
+  </div>
+  <div id="toast"></div>
+  <div id="modal" class="modal hidden"></div>
+</div>
+<script>
+(function(){
+'use strict';
+var S = { base:'', where:'', token:'', user:'', role:'', view:'files', root:'shared', path:'', entries:[], loading:false, adminMe:'', mounts:[],
+  site:'玩客云 NAS', announce:'', flags:{allowUserUpload:true,allowUserDelete:true,allowUserMkdir:true}, sharedLabel:'共享文件夹', privateLabel:'我的私人文件夹' };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function fmtSize(n){
+  if(n==null||isNaN(n)) return '';
+  if(n<1024) return n+' B';
+  var u=['KB','MB','GB','TB'], i=-1, v=n;
+  do { v/=1024; i++; } while(v>=1024 && i<u.length-1);
+  return (v>=100?v.toFixed(0):v.toFixed(1))+' '+u[i];
+}
+function fmtTime(sec){
+  if(!sec) return '';
+  var d=new Date(sec*1000), p=function(x){return String(x).padStart(2,'0');};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function fmtDur(sec){
+  sec=Math.floor(sec||0);
+  var d=Math.floor(sec/86400), h=Math.floor(sec%86400/3600), m=Math.floor(sec%3600/60);
+  return (d? d+'天 ':'')+h+'小时 '+m+'分';
+}
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove('show');},3200);
+}
+function saveCred(u,p){ try{ localStorage.setItem('nas.cred', btoa(encodeURIComponent(u)+':'+encodeURIComponent(p))); }catch(e){} }
+function loadCred(){ try{ var v=localStorage.getItem('nas.cred'); if(!v) return null; var s=atob(v); var i=s.indexOf(':'); if(i<0) return null; return { username:decodeURIComponent(s.slice(0,i)), password:decodeURIComponent(s.slice(i+1)) }; }catch(e){ return null; } }
+function clearCred(){ try{ localStorage.removeItem('nas.cred'); }catch(e){} }
+
+function fetchT(url, opts, ms){
+  opts = opts || {};
+  var ctrl=new AbortController(), to=setTimeout(function(){ ctrl.abort(); }, ms || 15000);
+  var o=Object.assign({}, opts, {signal:ctrl.signal});
+  return fetch(url, o).then(function(r){ clearTimeout(to); return r; }, function(e){ clearTimeout(to); throw e; });
+}
+function probe(base){
+  return fetchT(base+'/ping',{cache:'no-store'},1500).then(function(r){return r.ok?r.json():null;}).then(function(j){return !!(j&&j.ok);}).catch(function(){return false;});
+}
+async function pickBase(){
+  var cands=[];
+  function add(x){ if(x && cands.indexOf(x)<0) cands.push(x); }
+  add(location.origin); add('http://NAS_LAN_IP'); add('http://NAS_TAILSCALE_IP'); /* TODO: 改成自己的局域网 IP / Tailscale IP */
+  for(var i=0;i<cands.length;i++){
+    var b=cands[i];
+    if(await probe(b)){ S.base=b; S.where=/^https?:\/\/100\./.test(b)?'远程':'家中'; return true; }
+  }
+  S.base=location.origin;
+  S.where=location.hostname.indexOf('100.')===0?'远程':'家中';
+  return false;
+}
+async function loadPublicSettings(){
+  try{
+    var r=await fetchT(S.base+'/api/settings',{cache:'no-store'},5000).then(function(x){return x.json();});
+    if(r&&r.ok){
+      if(r.siteName) S.site=r.siteName;
+      S.announce=r.announcement||'';
+      if(r.sharedLabel) S.sharedLabel=r.sharedLabel;
+      S.flags={allowUserUpload:r.allowUserUpload!==false, allowUserDelete:r.allowUserDelete!==false, allowUserMkdir:r.allowUserMkdir!==false};
+    } else { return false; }
+  }catch(e){ return false; }
+  document.title=S.site;
+  if($('logoSite')) $('logoSite').textContent='📦 '+S.site;
+  return true;
+}
+function showLogin(msg){
+  $('loginView').classList.remove('hidden'); $('mainView').classList.add('hidden');
+  $('lgMsg').textContent = msg || '';
+}
+function showMain(){ $('loginView').classList.add('hidden'); $('mainView').classList.remove('hidden'); }
+
+async function api(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({}, opts.headers || {});
+  if(S.token) headers.Authorization='Bearer '+S.token;
+  if(opts.body && !headers['Content-Type']) headers['Content-Type']='application/json';
+  var res = await fetchT(S.base+path, Object.assign({}, opts, {headers:headers}), 30000);
+  var ct = res.headers.get('content-type') || '';
+  var data = null;
+  if(ct.indexOf('application/json')>=0) data = await res.json().catch(function(){return null;});
+  else data = await res.text().catch(function(){return '';});
+  if(res.status===401){
+    if(path!=='/api/login'){ logout(true); showLogin('登录已过期，请重新登录'); }
+    throw new Error((data&&data.error)||'用户名或密码错误');
+  }
+  if(!res.ok || (data && typeof data==='object' && data.ok===false)) throw new Error((data&&data.error)||('请求失败 '+res.status));
+  return data;
+}
+function logout(keepCreds){
+  var tok=S.token; S.token=''; S.entries=[];
+  if(tok) fetch(S.base+'/api/logout',{method:'POST',headers:{Authorization:'Bearer '+tok}}).catch(function(){});
+  if(!keepCreds) clearCred();
+  if(keepCreds) showLogin('请重新登录'); else showLogin('');
+  $('lgBtn').disabled=false;
+}
+async function doLogin(username, password, auto){
+  $('lgMsg').textContent = auto ? '正在登录…' : '';
+  try{
+    var r = await api('/api/login', {method:'POST', body:JSON.stringify({username:username,password:password})});
+    S.token=r.token; S.user=r.user.name; S.role=r.user.role;
+    if(r.labels){ S.sharedLabel=r.labels.shared||S.sharedLabel; S.privateLabel=r.labels.private||S.privateLabel; }
+    if(!auto){ if($('lgRemember').checked) saveCred(username,password); else clearCred(); }
+    await loadPublicSettings();
+    showMain(); S.view='files'; S.root='shared'; S.path='';
+    renderTop(); await loadEntries();
+  }catch(e){
+    if(auto){ showLogin('自动登录失败：'+e.message); }
+    else { $('lgMsg').textContent=e.message; }
+  }
+}
+
+function renderTop(){
+  var who = S.role==='admin' ? '管理员' : '用户';
+  $('topbar').innerHTML = '<div class="brand">📦 '+esc(S.site||'NAS')+' <span class="badge '+(S.where==='远程'?'remote':'')+'">'+esc(S.where||'')+'</span></div>'
+    + '<div class="userbox"><span>'+esc(S.user)+'<em class="role '+S.role+'">'+who+'</em></span>'
+    + '<button class="btn small ghost" id="btnView">'+(window.__nasView && window.__nasView()==='phone' ? '🖥️ 电脑版' : '📱 手机版')+'</button>'
+    + '<button class="btn small ghost" id="btnLogout">退出</button></div>';
+  $('btnView').onclick=function(){
+    var cur = window.__nasView ? window.__nasView() : 'pc';
+    if(window.__nasSetView) window.__nasSetView(cur==='phone' ? 'pc' : 'phone');
+    renderTop(); renderMain();
+  };
+  $('btnLogout').onclick=function(){ if(confirm('退出登录？')) logout(false); };
+  var tabs='';
+  tabs+='<button class="tab '+(S.view==='files'?'on':'')+'" data-view="files">📁 文件</button>';
+  tabs+='<button class="tab '+(S.view==='private'?'on':'')+'" data-view="private">🔒 私人文件夹</button>';
+  if(S.role==='admin') tabs+='<button class="tab '+(S.view==='admin'?'on':'')+'" data-view="admin">⚙️ 管理</button>';
+  $('tabs').innerHTML=tabs;
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function(b){
+    b.onclick=function(){ switchView(b.dataset.view); };
+  });
+}
+function switchView(v){
+  if(v==='admin' && S.role!=='admin') return;
+  S.view=v;
+  if(v==='files'){ S.root='shared'; S.path=''; renderTop(); loadEntries(); }
+  else if(v==='private'){ S.root='private'; S.path=''; renderTop(); loadEntries(); }
+  else { renderTop(); renderAdmin(); }
+}
+function rootLabel(){
+  if(S.root==='shared') return (S.sharedLabel||'共享文件夹')+'（所有人可见）';
+  if(S.root==='private') return '🔒 '+(S.privateLabel||'我的私人文件夹')+'（仅自己可见）';
+  if(S.root.indexOf('private:')===0) return '🔒 '+S.root.slice(8)+' 的私人文件夹';
+  if(S.root.indexOf('mount:')===0){ var nm=S.root.slice(6); var mm=(S.mounts||[]).find(function(x){return x.name===nm;}); return '💾 '+((mm&&mm.label)?mm.label:nm+' 盘'); }
+  return '文件';
+}
+async function loadEntries(){
+  S.loading=true; renderMain();
+  if(S.role==='admin'){
+    try{ var mr = await api('/api/mounts'); S.mounts = mr.mounts||[]; }catch(e){ S.mounts=[]; }
+  } else S.mounts=[];
+  try{
+    var r = await api('/api/list?root='+encodeURIComponent(S.root)+'&path='+encodeURIComponent(S.path));
+    S.entries=r.entries||[];
+  }catch(e){ S.entries=[]; toast(e.message); }
+  S.loading=false; renderMain();
+}
+function renderMain(){ if(S.view==='admin') renderAdmin(); else renderFiles(); }
+
+function renderFiles(){
+  var m=$('main');
+  var canUp = S.role==='admin' || S.flags.allowUserUpload;
+  var canMk = S.role==='admin' || S.root!=='shared' || S.flags.allowUserMkdir;
+  var canDel = S.role==='admin' || S.flags.allowUserDelete;
+  var crumbs='<button class="crumb" data-crumb="">'+esc(rootLabel())+'</button>';
+  var acc='';
+  S.path.split('/').filter(Boolean).forEach(function(seg){
+    acc = acc ? acc+'/'+seg : seg;
+    crumbs += '<span>/</span><button class="crumb" data-crumb="'+esc(acc)+'">'+esc(seg)+'</button>';
+  });
+  var toolbar='';
+  if(S.role==='admin' && S.mounts && S.mounts.length){
+    S.mounts.forEach(function(mm){
+      var on = S.root==='mount:'+mm.name;
+      toolbar += '<button class="btn small '+(on?'primary':'ghost')+'" data-mount="'+esc(mm.name)+'" title="/mnt/'+esc(mm.name)+'">💾 '+esc((mm.label||mm.name)+' 盘')+'</button>';
+    });
+  }
+  var supportsDir=canPickDir();
+  if(canUp) toolbar+='<button class="btn small primary" id="btnUpload" title="点击选文件（可多选）；也可以把文件或文件夹直接拖进页面">⬆ 上传</button>';
+  if(canUp && supportsDir) toolbar+='<button class="btn small" id="btnUploadDir">📁 上传文件夹</button>';
+  if(canMk) toolbar+='<button class="btn small" id="btnMkdir">📁 新建文件夹</button>';
+  toolbar+='<button class="btn small" id="btnRefresh">⟳ 刷新</button>';
+  toolbar+=(S.root==='shared' ? '<button class="btn small ghost" id="btnPrivate">🔒 我的私人文件夹</button>' : '');
+  toolbar+=(S.root.indexOf('private:')===0 ? '<button class="btn small ghost" id="btnBackAdmin">← 返回管理</button>' : '');
+  toolbar+='<input type="file" id="fileInput" multiple hidden><input type="file" id="dirInput" webkitdirectory multiple hidden><span class="upinfo" id="upinfo"></span>';
+  var rows='';
+  if(S.loading) rows='<div class="loading">加载中…</div>';
+  else if(!S.entries.length) rows='<div class="empty">空文件夹</div>';
+  else rows=S.entries.map(function(e){
+    var imgExt = !e.isDir && /\.(jpe?g|png|gif|webp|bmp)$/i.test(e.name);
+    var icon = e.isDir ? '📁' : (imgExt ? '🖼️' : /\.(txt|md|log|json|js|css|html?|ini|conf|ya?ml|csv|xml)$/i.test(e.name) ? '📝' : '📄');
+    var tsize = (window.__nasView && window.__nasView()==='phone') ? 320 : 200;
+    var iconHtml = imgExt ? '<img class="thumb" loading="lazy" decoding="async" alt="" src="'+esc(thumbUrl(e.name,tsize))+'" onerror="this.style.visibility=\'hidden\'">' : '<span>'+icon+'</span>';
+    return '<div class="row">'
+      + '<button class="open" data-act="open" data-name="'+esc(e.name)+'">'+iconHtml+'<span class="name">'+esc(e.name)+'</span></button>'
+      + '<span class="meta">'+(e.isDir?'':fmtSize(e.size))+' · '+fmtTime(e.mtime)+'</span>'
+      + '<span class="acts">'
+      + (e.isDir?'':'<button class="mini" data-act="dl" data-name="'+esc(e.name)+'">下载</button>')
+      + (canDel?'<button class="mini" data-act="ren" data-name="'+esc(e.name)+'">改名</button><button class="mini" data-act="mv" data-name="'+esc(e.name)+'">移动</button><button class="mini danger" data-act="del" data-name="'+esc(e.name)+'">删除</button>':'')
+      + '</span></div>';
+  }).join('');
+  var banner = S.announce ? '<div class="banner">📢 '+esc(S.announce)+'</div>' : '';
+  m.innerHTML='<div class="toolbar">'+toolbar+'</div>'+banner+'<div class="crumbs">'+crumbs+'</div><div class="list">'+rows+'</div>';
+  if($('btnUpload')) $('btnUpload').onclick=function(){ $('fileInput').click(); };
+  if($('btnUploadDir')) $('btnUploadDir').onclick=function(){ $('dirInput').click(); };
+  if($('btnMkdir')) $('btnMkdir').onclick=mkdirPrompt;
+  $('btnRefresh').onclick=function(){ loadEntries(); };
+  if($('btnPrivate')) $('btnPrivate').onclick=function(){ switchView('private'); };
+  if($('btnBackAdmin')) $('btnBackAdmin').onclick=function(){ switchView('admin'); };
+  $('fileInput').onchange=function(){ var fs=Array.prototype.slice.call($('fileInput').files); $('fileInput').value=''; if(fs.length) doUpload(fs); };
+  $('dirInput').onchange=function(){ var fs=Array.prototype.slice.call($('dirInput').files); $('dirInput').value=''; if(fs.length) doUpload(fs); };
+  m.ondragover=function(ev){ if(ev.dataTransfer && canUp){ ev.preventDefault(); ev.dataTransfer.dropEffect='copy'; } };
+  m.ondrop=function(ev){ if(!canUp) return; ev.preventDefault(); dropUpload(ev).catch(function(e){ toast(e.message||'上传失败'); }); };
+  m.onclick=function(ev){
+    var mb=ev.target.closest('[data-mount]');
+    if(mb){ S.root='mount:'+mb.dataset.mount; S.path=''; S.view='files'; renderTop(); loadEntries(); return; }
+    var crumb=ev.target.closest('[data-crumb]');
+    if(crumb){ S.path=crumb.dataset.crumb; loadEntries(); return; }
+    var t=ev.target.closest('[data-act]'); if(!t) return;
+    var act=t.dataset.act, name=t.dataset.name;
+    if(act==='open') openEntry(name);
+    else if(act==='dl') downloadFile(name);
+    else if(act==='ren') renameEntry(name);
+    else if(act==='mv') moveEntry(name);
+    else if(act==='del') deleteEntry(name);
+  };
+}
+
+function openEntry(name){
+  var e=S.entries.find(function(x){return x.name===name;}); if(!e) return;
+  if(e.isDir){ S.path = S.path ? S.path+'/'+name : name; loadEntries(); }
+  else previewFile(name);
+}
+function relOf(name){ return S.path ? S.path+'/'+name : name; }
+function thumbUrl(name, size){ return S.base+'/api/thumb?root='+encodeURIComponent(S.root)+'&path='+encodeURIComponent(relOf(name))+'&size='+size+'&token='+encodeURIComponent(S.token); }
+async function downloadFile(name){
+  try{
+    var res=await fetch(S.base+'/api/raw?root='+encodeURIComponent(S.root)+'&path='+encodeURIComponent(relOf(name))+'&download=1',{headers:{Authorization:'Bearer '+S.token}});
+    if(!res.ok) throw new Error('下载失败 '+res.status);
+    var blob=await res.blob(), url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  }catch(e){ toast(e.message); }
+}
+async function previewFile(name){
+  var ext=(name.split('.').pop()||'').toLowerCase();
+  var img=/^(jpe?g|png|gif|webp|bmp|svg)$/.test(ext);
+  var txt=/^(txt|md|log|json|js|css|html?|xml|csv|ini|conf|ya?ml)$/.test(ext);
+  if(!img && !txt){ downloadFile(name); return; }
+  var md=$('modal'); md.classList.remove('hidden');
+  md.innerHTML='<div class="modal-box"><div class="modal-head"><span class="modal-title">'+esc(name)+'</span><span><button class="btn small ghost" id="mdDl">下载</button> <button class="btn small ghost" id="mdClose">关闭</button></span></div><div class="modal-body" id="mdBody">加载中…</div></div>';
+  $('mdClose').onclick=function(){ md.classList.add('hidden'); md.innerHTML=''; };
+  $('mdDl').onclick=function(){ md.classList.add('hidden'); md.innerHTML=''; downloadFile(name); };
+  try{
+    var res=await fetch(S.base+'/api/raw?root='+encodeURIComponent(S.root)+'&path='+encodeURIComponent(relOf(name)),{headers:{Authorization:'Bearer '+S.token}});
+    if(!res.ok) throw new Error('读取失败 '+res.status);
+    if(img){ var blob=await res.blob(); var url=URL.createObjectURL(blob); $('mdBody').innerHTML='<img class="preview-img" src="'+url+'">'; }
+    else { var t=await res.text(); $('mdBody').innerHTML='<pre class="preview-txt">'+esc(t.slice(0,200000))+(t.length>200000?'\n…（内容过长，已截断）':'')+'</pre>'; }
+  }catch(e){ $('mdBody').textContent=e.message; }
+}
+async function mkdirPrompt(){
+  var name=prompt('新建文件夹名称'); if(!name) return;
+  try{ await api('/api/mkdir',{method:'POST',body:JSON.stringify({root:S.root,path:S.path,name:name})}); await loadEntries(); toast('已创建 '+name); }
+  catch(e){ toast(e.message); }
+}
+async function renameEntry(name){
+  var nn=prompt('新名称', name); if(!nn || nn===name) return;
+  try{ await api('/api/rename',{method:'POST',body:JSON.stringify({root:S.root,path:relOf(name),newName:nn})}); await loadEntries(); }
+  catch(e){ toast(e.message); }
+}
+async function moveEntry(name){
+  var md=$('modal'); md.classList.remove('hidden');
+  var roots=[{v:'shared',label:S.sharedLabel||'共享文件夹'},{v:'private',label:'🔒 '+(S.privateLabel||'我的私人文件夹')}];
+  if(S.role==='admin'){
+    try{ var ur=await api('/api/admin/users'); (ur.users||[]).forEach(function(u){ roots.push({v:'private:'+u.name,label:'🔒 '+u.name+' 的私人文件夹'}); }); }catch(e){}
+    (S.mounts||[]).forEach(function(mm){ roots.push({v:'mount:'+mm.name,label:'💾 '+((mm.label||mm.name)+' 盘')}); });
+  }
+  var destRoot = S.root;
+  if(!roots.some(function(x){return x.v===destRoot;})) destRoot='shared';
+  var destPath='';
+  async function draw(){
+    var r;
+    try{ r=await api('/api/list?root='+encodeURIComponent(destRoot)+'&path='+encodeURIComponent(destPath)); }
+    catch(e){ md.innerHTML='<div class="modal-box"><div class="modal-head"><span class="modal-title">移动到…</span><span><button class="btn small ghost" id="mdClose">关闭</button></span></div><div class="modal-body">'+esc(e.message)+'</div></div>'; $('mdClose').onclick=function(){md.classList.add('hidden');md.innerHTML='';}; return; }
+    var cur=roots.find(function(x){return x.v===destRoot;});
+    var crumb='<button class="crumb" data-mvcrumb="">'+esc(cur?cur.label:destRoot)+'</button>';
+    var acc='';
+    destPath.split('/').filter(Boolean).forEach(function(seg){ acc=acc?acc+'/'+seg:seg; crumb+='<span>/</span><button class="crumb" data-mvcrumb="'+esc(acc)+'">'+esc(seg)+'</button>'; });
+    var opts=roots.map(function(x){ return '<option value="'+esc(x.v)+'"'+(x.v===destRoot?' selected':'')+'>'+esc(x.label)+'</option>'; }).join('');
+    var dirs=(r.entries||[]).filter(function(e){return e.isDir;});
+    var dirHtml=dirs.length?dirs.map(function(e){ return '<div class="row"><button class="open" data-mvdir="'+esc(e.name)+'"><span>📁</span><span class="name">'+esc(e.name)+'</span></button></div>'; }).join(''):'<div class="empty">没有子文件夹，可直接移到当前位置</div>';
+    md.innerHTML='<div class="modal-box"><div class="modal-head"><span class="modal-title">移动 "'+esc(name)+'" 到…</span><span><button class="btn small ghost" id="mdClose">取消</button></span></div>'
+      +'<div class="modal-body">'
+      +'<select id="mvRoot">'+opts+'</select>'
+      +'<div class="crumbs">'+crumb+'</div>'
+      +'<div class="list" style="max-height:50vh;overflow:auto">'+dirHtml+'</div>'
+      +'<div class="toolbar"><button class="btn small primary" id="mvGo">移动到这里</button><span class="hint">目标：'+esc(destRoot)+' / '+esc(destPath||'根目录')+'</span></div>'
+      +'</div></div>';
+    $('mdClose').onclick=function(){ md.classList.add('hidden'); md.innerHTML=''; };
+    $('mvRoot').onchange=function(){ destRoot=$('mvRoot').value; destPath=''; draw(); };
+    $('mvGo').onclick=async function(){
+      try{
+        await api('/api/move',{method:'POST',body:JSON.stringify({root:S.root,path:relOf(name),destRoot:destRoot,destPath:destPath})});
+        md.classList.add('hidden'); md.innerHTML=''; toast('已移动 '+name); await loadEntries();
+      }catch(e){ toast(e.message); }
+    };
+    Array.prototype.forEach.call(md.querySelectorAll('[data-mvcrumb]'),function(b){ b.onclick=function(){ destPath=b.dataset.mvcrumb; draw(); }; });
+    Array.prototype.forEach.call(md.querySelectorAll('[data-mvdir]'),function(b){ b.onclick=function(){ destPath=destPath?destPath+'/'+b.dataset.mvdir:b.dataset.mvdir; draw(); }; });
+  }
+  draw();
+}
+async function deleteEntry(name){
+  if(!confirm('确定删除 "'+name+'" 吗？删除后无法恢复。')) return;
+  try{ await api('/api/delete',{method:'POST',body:JSON.stringify({root:S.root,path:relOf(name)})}); await loadEntries(); toast('已删除 '+name); }
+  catch(e){ toast(e.message); }
+}
+function uploadFile(f, relName, unzip){
+  return new Promise(function(resolve,reject){
+    var xhr=new XMLHttpRequest();
+    xhr.open('POST', S.base+'/api/upload?root='+encodeURIComponent(S.root)+'&path='+encodeURIComponent(S.path));
+    xhr.setRequestHeader('Authorization','Bearer '+S.token);
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(relName || f.name));
+    if(unzip) xhr.setRequestHeader('X-Unzip','1');
+    xhr.setRequestHeader('Content-Type','application/octet-stream');
+    xhr.onload=function(){
+      if(xhr.status>=200&&xhr.status<300){
+        try{ var j=JSON.parse(xhr.responseText); if(j.error) toast(j.error); }catch(e){}
+        resolve();
+      }
+      else { var m='上传失败'; try{ m=JSON.parse(xhr.responseText).error||m; }catch(e){} reject(new Error(m)); }
+    };
+    xhr.onerror=function(){ reject(new Error('网络错误')); };
+    xhr.send(f);
+  });
+}
+function canPickDir(){ try{ return 'webkitdirectory' in document.createElement('input'); }catch(e){ return false; } }
+function readEntry(entry, prefix, out){
+  return new Promise(function(resolve){
+    if(entry.isFile){
+      entry.file(function(f){ f._rel = prefix + entry.name; out.push(f); resolve(); }, function(){ resolve(); });
+    } else if(entry.isDirectory){
+      var reader=entry.createReader(), all=[];
+      var more=function(){
+        reader.readEntries(function(ents){
+          if(!ents.length){
+            Promise.all(all.map(function(e){ return readEntry(e, prefix + entry.name + '/', out); })).then(function(){ resolve(); }, function(){ resolve(); });
+          } else { all = all.concat(Array.prototype.slice.call(ents)); more(); }
+        }, function(){ resolve(); });
+      };
+      more();
+    } else resolve();
+  });
+}
+async function dropUpload(ev){
+  if(!ev.dataTransfer) return;
+  var items=Array.prototype.slice.call(ev.dataTransfer.items||[]);
+  var entries=[];
+  items.forEach(function(it){
+    if(it.kind!=='file') return;
+    var en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+    if(en) entries.push(en);
+    else { var f=it.getAsFile(); if(f){ f._rel=f.name; entries.push({isFile:true, name:f.name, _file:f}); } }
+  });
+  var out=[];
+  if(entries.length){
+    for(var i=0;i<entries.length;i++){
+      if(entries[i]._file){ out.push(entries[i]._file); continue; }
+      await readEntry(entries[i], '', out);
+    }
+  } else {
+    var fs=Array.prototype.slice.call(ev.dataTransfer.files||[]);
+    fs.forEach(function(f){ f._rel=f.name; out.push(f); });
+  }
+  if(out.length) await doUpload(out);
+}
+async function doUpload(files){
+  var zipChoice={};
+  for(var k=0;k<files.length;k++){
+    if(/\.zip$/i.test(files[k].name) && !files[k].webkitRelativePath) zipChoice[k]=true;
+  }
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    var rel=f.webkitRelativePath || f._rel || f.name;
+    if($('upinfo')) $('upinfo').textContent='上传中 '+(i+1)+'/'+files.length+'：'+rel;
+    try{ await uploadFile(f, rel, !!zipChoice[i]); }catch(e){ toast(e.message); }
+  }
+  if($('upinfo')) $('upinfo').textContent='';
+  await loadEntries();
+}
+
+function statCard(label,val,sub){ return '<div class="card"><div class="card-label">'+label+'</div><div class="card-val">'+val+'</div>'+(sub?'<div class="card-sub">'+sub+'</div>':'')+'</div>'; }
+function svc(name,ok){ return '<span class="svc '+(ok?'ok':'bad')+'">'+(ok?'●':'○')+' '+name+'</span>'; }
+function svcLabel(k){ return {'nas-mobile':'NAS 网页','ling-mcp':'MCP 服务','smb':'SMB 共享','nmb':'SMB 名称广播','ssh':'SSH','tailscale':'Tailscale','nftables':'NAT/防火墙'}[k]||k; }
+function showLogs(name){
+  api('/api/admin/logs?service='+encodeURIComponent(name)+'&lines=150').then(function(r){
+    var md=$('modal'); md.classList.remove('hidden');
+    md.innerHTML='<div class="modal-box"><div class="modal-head"><span class="modal-title">日志 · '+esc(svcLabel(name))+' ('+esc(name)+')</span><span><button class="btn small ghost" id="mdClose">关闭</button></span></div><div class="modal-body"><pre class="logpre">'+esc(r.text||'（无输出）')+'</pre></div></div>';
+    $('mdClose').onclick=function(){ md.classList.add('hidden'); md.innerHTML=''; };
+  }).catch(function(e){ toast(e.message); });
+}
+async function renderAdmin(){
+  $('main').innerHTML='<div class="loading">加载中…</div>';
+  try{
+    var rs=await Promise.all([api('/api/admin/status'), api('/api/admin/users'), api('/api/admin/services'), api('/api/admin/settings'), api('/api/admin/disks')]);
+    var st=rs[0].status, users=rs[1].users, svcs=rs[2].services||[], cfg=rs[3].settings||{}, disks=rs[4].disks||[];
+    S.adminMe=rs[1].me;
+    S.site=cfg.siteName||S.site; S.announce=cfg.announcement||'';
+    S.flags={allowUserUpload:cfg.allowUserUpload!==false, allowUserDelete:cfg.allowUserDelete!==false, allowUserMkdir:cfg.allowUserMkdir!==false};
+    document.title=S.site;
+    var memUsed=st.memTotal-st.memFree;
+    var sh=st.shared, pr=st.private;
+    var cards='';
+    cards+=statCard('运行时间', fmtDur(st.uptime), esc(st.hostname)+' · '+esc(st.kernel));
+    cards+=statCard('负载', st.load.join(' / '), st.cores+' 核');
+    cards+=statCard('CPU 温度', st.tempC!=null? st.tempC.toFixed(1)+' °C':'—');
+    cards+=statCard('内存', fmtSize(memUsed)+' / '+fmtSize(st.memTotal), '空闲 '+fmtSize(st.memFree));
+    cards+=statCard(esc(st.sharedLabel||'共享磁盘'), sh.error? '—' : fmtSize(sh.used)+' / '+fmtSize(sh.total), sh.error? '未分配或未挂载' : esc(sh.path||'')+' · 空闲 '+fmtSize(sh.free));
+    cards+=statCard('私人磁盘', pr.error? '—' : fmtSize(pr.used)+' / '+fmtSize(pr.total), esc(pr.path||'/srv/nas-private'));
+    cards+=statCard('服务', svc('MCP',st.services.mcp)+svc('SSH',st.services.ssh)+svc('SMB',st.services.smb), 'Node '+esc(st.node));
+    cards+=statCard('Tailscale', st.tailscaleIp? esc(st.tailscaleIp):'未连接', '远程访问地址');
+    cards+=statCard('网络', (st.ips||[]).map(function(x){return esc(x.name)+' '+esc(x.address);}).join(' / ')||'—', 'IPv4');
+    var srows='';
+    svcs.forEach(function(s){
+      srows+='<div class="svcrow"><span class="svc '+(s.active?'ok':'bad')+'">'+(s.active?'●':'○')+' '+esc(svcLabel(s.key))+'</span>'
+        +'<span class="usize">'+esc(s.unit)+'</span>'
+        +'<span class="uacts"><button class="mini" data-sact="log" data-sname="'+esc(s.key)+'">日志</button>'
+        +'<button class="mini" data-sact="restart" data-sname="'+esc(s.key)+'">重启</button></span></div>';
+    });
+    var setForm='<div class="admin-sec"><h3>服务器设置</h3><div class="settings-box">'
+      +'<label class="hint">站点名称</label><input id="stName" value="'+esc(cfg.siteName||'')+'" placeholder="玩客云 NAS">'
+      +'<label class="hint">公告（所有用户会在文件页顶部看到，可留空）</label><textarea id="stAnn" placeholder="可留空">'+esc(cfg.announcement||'')+'</textarea>'
+      +'<label class="chk"><input type="checkbox" id="stUp"'+(cfg.allowUserUpload?' checked':'')+'> 允许普通用户上传文件</label>'
+      +'<label class="chk"><input type="checkbox" id="stMk"'+(cfg.allowUserMkdir?' checked':'')+'> 允许普通用户在共享文件夹新建文件夹</label>'
+      +'<label class="chk"><input type="checkbox" id="stDel"'+(cfg.allowUserDelete?' checked':'')+'> 允许普通用户改名/删除文件</label>'
+      +'<button class="btn small primary" id="stSave">保存设置</button>'
+      +'</div><div class="hint">普通用户看不到“管理”，也不能改服务器设置；这里的开关只限制普通用户，管理员不受影响。</div></div>';
+    var urows='';
+    users.forEach(function(u){
+      urows+='<div class="urow">'
+        +'<span class="uname">'+esc(u.name)+'</span>'
+        +'<span class="urole '+u.role+'">'+(u.role==='admin'?'管理员':'用户')+'</span>'
+        +'<span class="usize">私人文件夹 '+fmtSize(u.privateSize)+(u.privateFiles!=null?' · '+u.privateFiles+' 个文件':'')+'</span>'
+        +'<span class="uacts">'
+        +'<button class="mini" data-uact="priv" data-uname="'+esc(u.name)+'">私人文件夹</button>'
+        +'<button class="mini" data-uact="pw" data-uname="'+esc(u.name)+'">改密码</button>'
+        +(u.name===S.adminMe?'':'<button class="mini" data-uact="role" data-uname="'+esc(u.name)+'" data-role="'+u.role+'">'+(u.role==='admin'?'降为用户':'设为管理员')+'</button>')
+        +(u.name===S.adminMe?'':'<button class="mini danger" data-uact="del" data-uname="'+esc(u.name)+'">删除</button>')
+        +'</span></div>';
+    });
+    var diskRows='';
+    disks.filter(function(d){ return d.type==='part'; }).forEach(function(d){
+      var sysMp=(d.mountpoint==='/'||d.mountpoint==='/boot');
+      var meta=fmtSize(d.size)+' · '+esc(d.fstype||'无文件系统')+(d.label?' · '+esc(d.label):'')+(d.tran==='usb'?' · USB':'');
+      var act='';
+      if(d.mountpoint){
+        if(sysMp) act='<span class="usize">系统分区</span>';
+        else act='<span class="usize">已挂载 '+esc(d.mountpoint)+(d.persistent?' · 开机自动':'')+'</span>'
+          +'<button class="mini" data-dact="unmount" data-mp="'+esc(d.mountpoint)+'">卸载</button>';
+      } else if(d.fstype){
+        var did='mp_'+d.name;
+        var defName=(d.name==='sda1'?'usb':(d.name==='sda2'?'ai':'data'));
+        act='<input class="mpname" id="'+did+'" value="'+defName+'" placeholder="/mnt/ 下名称">'
+          +'<button class="mini" data-dact="mount" data-dev="'+esc(d.path)+'" data-input="'+did+'">挂载</button>';
+      } else {
+        act='<span class="usize">无文件系统（本页不格式化）</span>';
+      }
+      diskRows+='<div class="svcrow"><span class="svc '+(d.mountpoint?'ok':'bad')+'">'+(d.mountpoint?'●':'○')+' '+esc(d.name)+'</span>'
+        +'<span class="usize">'+meta+'</span><span class="uacts">'+act+'</span></div>';
+      if(d.mountpoint && /^\/mnt\/[^\/]+$/.test(d.mountpoint)){
+        var mnm=d.mountpoint.split('/').pop();
+        var asg=d.assign||{role:'admin',user:'',label:''};
+        var roleSel='<select class="arole"><option value="shared"'+(asg.role==='shared'?' selected':'')+'>共享区（所有人可见）</option>'
+          +'<option value="admin"'+(asg.role==='admin'?' selected':'')+'>仅管理员可见</option></select>';
+        diskRows+='<div class="asgrow" data-asgname="'+esc(mnm)+'"><span class="usize">/mnt/'+esc(mnm)+' 用途：</span>'+roleSel
+          +'<input class="alabel" value="'+esc(asg.label||'')+'" placeholder="显示名称（可留空）"><button class="mini" data-dact="assign">保存用途</button></div>';
+      }
+    });
+    var sysOps='<div class="admin-sec"><h3>系统操作</h3><div class="toolbar">'
+      +'<button class="btn small" id="btnReboot">🔄 重启设备</button>'
+      +'<button class="btn small danger" id="btnShutdown">⏻ 关机</button></div>'
+      +'<div class="hint">重启约 1 分钟后恢复；关机后需手动断电再上电。</div></div>';
+    $('main').innerHTML =
+      '<div class="admin-sec"><h3>系统状态</h3><div class="cards">'+cards+'</div></div>'
+      +'<div class="admin-sec"><h3>存储与挂载</h3>'+diskRows+'<div class="hint">每个分区可自由决定挂载点：挂载名填 usb → /mnt/usb；填 ai → /mnt/ai（玩客云 MCP 能直接读写 /mnt 下的目录）。挂载会写入 /etc/fstab 开机自动挂载，卸载会同时移除。不会格式化，盘上数据保留；卸载前请先停止上传/下载。<br>已挂载的分区可在下面设置用途：共享区（所有人可见，只能有一个）或仅管理员可见（AI 专区、备份盘等）；并可自定义显示名称。每个用户自己的私人文件夹固定在自己的目录里，不受分区用途影响；更换用途或共享区不会移动已有文件；共享区变更时 SMB 的 [nas] 路径会同步更新并重启 Samba。</div></div>'
+      +'<div class="admin-sec"><h3>服务管理</h3>'+srows+'</div>'
+      +setForm
+      +'<div class="admin-sec"><h3>用户管理</h3>'+urows+'</div>'
+      +'<div class="admin-sec"><h3>新建用户</h3><div class="formline">'
+      +'<input id="nuName" placeholder="用户名（2-24 位字母数字 _ - .）">'
+      +'<input id="nuPass" type="password" placeholder="密码（至少 4 位）">'
+      +'<select id="nuRole"><option value="user">用户</option><option value="admin">管理员</option></select>'
+      +'<button class="btn small primary" id="nuAdd">创建</button></div>'
+      +'<div class="hint">管理员可以：管理全部用户与私人文件夹、改服务器设置、重启服务、看日志、重启/关机。普通用户只能操作文件，无管理入口。</div></div>'
+      +sysOps;
+    $('nuAdd').onclick=async function(){
+      var name=$('nuName').value.trim(), pass=$('nuPass').value, role=$('nuRole').value;
+      try{ await api('/api/admin/users',{method:'POST',body:JSON.stringify({name:name,password:pass,role:role})}); toast('已创建用户 '+name); renderAdmin(); }
+      catch(e){ toast(e.message); }
+    };
+    $('stSave').onclick=async function(){
+      try{
+        var r=await api('/api/admin/settings',{method:'POST',body:JSON.stringify({siteName:$('stName').value.trim(), announcement:$('stAnn').value, allowUserUpload:$('stUp').checked, allowUserMkdir:$('stMk').checked, allowUserDelete:$('stDel').checked})});
+        if(r&&r.settings){
+          S.site=r.settings.siteName||S.site; S.announce=r.settings.announcement||'';
+          S.flags={allowUserUpload:r.settings.allowUserUpload!==false, allowUserDelete:r.settings.allowUserDelete!==false, allowUserMkdir:r.settings.allowUserMkdir!==false};
+          document.title=S.site;
+        }
+        toast('设置已保存'); renderTop(); renderAdmin();
+      }catch(e){ toast(e.message); }
+    };
+    $('btnReboot').onclick=async function(){
+      if(!confirm('确定重启玩客云？大约 1 分钟后恢复。')) return;
+      try{ await api('/api/admin/system/reboot',{method:'POST',body:JSON.stringify({confirm:true})}); toast('正在重启…'); }catch(e){ toast(e.message); }
+    };
+    $('btnShutdown').onclick=async function(){
+      if(!confirm('确定关机？关机后需要手动断电再上电。')) return;
+      if(!confirm('再确认一次：立即关机？')) return;
+      try{ await api('/api/admin/system/shutdown',{method:'POST',body:JSON.stringify({confirm:true})}); toast('正在关机…'); }catch(e){ toast(e.message); }
+    };
+    $('main').onclick=async function(ev){
+      var t=ev.target.closest('[data-uact],[data-sact],[data-dact]'); if(!t) return;
+      if(t.dataset.dact==='assign'){
+        var row=t.closest('.asgrow'); if(!row) return;
+        var role=row.querySelector('.arole').value, label=row.querySelector('.alabel').value.trim();
+        try{
+          var r=await api('/api/admin/storage/assign',{method:'POST',body:JSON.stringify({name:row.dataset.asgname, role:role, label:label})});
+          var extra=(r.cleared&&r.cleared.length) ? '（'+r.cleared.join('、')+' 已改为仅管理员可见）' : '';
+          toast('已保存'+extra+(r.smb&&r.smb.changed ? (r.smb.ok?'，SMB 已同步':'，SMB 同步失败') : ''));
+          try{ var me=await api('/api/me'); if(me.labels){ S.sharedLabel=me.labels.shared; S.privateLabel=me.labels.private; } }catch(e){}
+          renderTop(); renderAdmin();
+        }catch(e){ toast(e.message); }
+        return;
+      }
+      if(t.dataset.dact==='mount'){
+        var nm=($(t.dataset.input)||{}).value||''; nm=nm.trim();
+        if(!nm){ toast('请填挂载名'); return; }
+        if(!confirm('把 '+t.dataset.dev+' 挂载到 /mnt/'+nm+' 并设为开机自动挂载？不会格式化，盘上数据保留。')) return;
+        try{ await api('/api/admin/disks/mount',{method:'POST',body:JSON.stringify({device:t.dataset.dev,name:nm})}); toast('已挂载到 /mnt/'+nm); renderAdmin(); }catch(e){ toast(e.message); }
+        return;
+      }
+      if(t.dataset.dact==='unmount'){
+        var ump=t.dataset.mp;
+        if(!confirm('卸载 '+ump+'？请先停止上传/下载。')) return;
+        try{ await api('/api/admin/disks/unmount',{method:'POST',body:JSON.stringify({mountpoint:ump})}); toast('已卸载 '+ump); renderAdmin(); }catch(e){ toast(e.message); }
+        return;
+      }
+      if(t.dataset.sact==='log'){ showLogs(t.dataset.sname); return; }
+      if(t.dataset.sact==='restart'){
+        var sn=t.dataset.sname;
+        if(!confirm('重启 '+svcLabel(sn)+'？')) return;
+        try{ await api('/api/admin/services/restart',{method:'POST',body:JSON.stringify({name:sn})}); toast('已发送重启指令'); }catch(e){ toast(e.message); }
+        return;
+      }
+      var name=t.dataset.uname, act=t.dataset.uact;
+      if(act==='priv'){ S.view='files'; S.root='private:'+name; S.path=''; renderTop(); await loadEntries(); }
+      else if(act==='pw'){
+        var np=prompt('给 '+name+' 设置新密码（至少 4 位）'); if(!np) return;
+        try{ await api('/api/admin/users/password',{method:'POST',body:JSON.stringify({name:name,password:np})}); toast('已修改 '+name+' 的密码'); }catch(e){ toast(e.message); }
+      }
+      else if(act==='role'){
+        var nr=t.dataset.role==='admin'?'user':'admin';
+        if(!confirm('把 '+name+' 设为'+(nr==='admin'?'管理员':'普通用户')+'？')) return;
+        try{ await api('/api/admin/users/role',{method:'POST',body:JSON.stringify({name:name,role:nr})}); renderAdmin(); }catch(e){ toast(e.message); }
+      }
+      else if(act==='del'){
+        if(!confirm('删除账号 '+name+'？其私人文件夹里的文件会保留在硬盘上。')) return;
+        try{ await api('/api/admin/users/delete',{method:'POST',body:JSON.stringify({name:name})}); renderAdmin(); }catch(e){ toast(e.message); }
+      }
+    };
+  }catch(e){ $('main').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'; }
+}
+
+async function init(){
+  $('lgMsg').textContent='正在检测网络…';
+  await pickBase();
+  var ok = await loadPublicSettings();
+  var lr=$('lgRetry');
+  if(ok){
+    $('connHint').textContent='已连接：'+(S.where||'')+'（'+S.base.replace(/^https?:\/\//,'')+'）';
+    if(lr) lr.style.display='none';
+  }else{
+    $('connHint').textContent='连不上 NAS：请确认连着随身 WiFi，或手机已打开 Tailscale';
+    if(lr){ lr.style.display='inline-block'; lr.onclick=function(){ location.reload(); }; }
+    $('lgBtn').disabled=true;
+  }
+  $('lgBtn').onclick=function(){ doLogin($('lgUser').value.trim(), $('lgPass').value, false); };
+  $('lgPass').onkeydown=function(ev){ if(ev.key==='Enter') doLogin($('lgUser').value.trim(), $('lgPass').value, false); };
+  var cred=loadCred();
+  if(ok && cred){ $('lgUser').value=cred.username; $('lgPass').value=cred.password; await doLogin(cred.username, cred.password, true); }
+  else showLogin(ok ? '' : '网络不通：请检查网络后点“重试连接”');
+}
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden && S.token){ pickBase().then(function(){ if(S.token) renderTop(); }); }
+});
+init();
+})();
+</script>
+</body>
+</html>

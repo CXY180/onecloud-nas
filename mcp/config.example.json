@@ -1,0 +1,7 @@
+{
+  "port": 8933,
+  "token": "REPLACE_WITH_A_LONG_RANDOM_TOKEN",
+  "roots": ["/mnt", "/srv", "/opt/ling_mcp/data"],
+  "engines": ["sogou", "baidu", "bing"],
+  "diary_dir": "/opt/ling_mcp/diary"
+}

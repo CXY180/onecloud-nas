@@ -1,0 +1,13 @@
+[Unit]
+Description=OneCloud NAS web app (PC + mobile UI, roles, private folders)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node /opt/nas_mobile/server.js
+Restart=always
+RestartSec=5
+Environment=NAS_PORTS=80,8081
+
+[Install]
+WantedBy=multi-user.target

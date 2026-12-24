@@ -1,0 +1,21 @@
+node_modules/
+*.log
+*.tmp
+*.bak
+*.bak-*
+
+# 应用运行时数据（含账号哈希/设置/挂载配置/缩略图缓存）
+nas/users.json
+nas/users.json.*
+nas/settings.json
+nas/storage.json
+nas/thumbs/
+nas/*.json
+mcp/config.json
+
+# 本地环境与编辑器
+.env
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
